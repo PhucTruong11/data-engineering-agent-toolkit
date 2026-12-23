@@ -12,14 +12,14 @@ Bộ công cụ giúp **dev giao việc, kiểm tra và duyệt code do AI viế
 
 [Phóng to bản SVG](docs/diagrams/01-system-overview.svg) · [Xem bản PNG](docs/diagrams/01-system-overview.png) · [Quy tắc chọn mức](rules/core.md) · [Quy trình AI-DLC](playbooks/ai-dlc.md)
 
-Số test trên poster là mốc của phiên bản trước đợt LapLapTech. Xem [bài học mới và số liệu thực tế](docs/validation/2026-12-17-laplaptech.md) hoặc chạy bộ test trên checkout hiện tại.
+Phiên bản trong sơ đồ có **10 skill**, **11 công cụ CLI dùng thư viện chuẩn Python**, **10 bài học `verified`** và **106 unit test**. Gói `copy` gồm **61 tệp**. Xem [báo cáo hậu tối ưu 28 phiên](docs/validation/agent-ab-2026-12-17-opt/README.md) và [bài học thực chiến LapLapTech](docs/validation/2026-12-17-laplaptech.md).
 
 | Luồng | Thành phần | Cách hoạt động |
 |---|---|---|
 | **A1–A3** | Dự án đích, cài đặt và yêu cầu | [adopt.py](tools/adopt.py) gắn khối chỉ dẫn cho 5 adapter. Mặc định `link` dùng chung toolkit. Chỉ dùng `copy` khi cần gói độc lập. |
-| **F1–F6** | Điều phối theo tác động (P1–P3) | Agent chọn mức theo độ phức tạp × rủi ro rồi đọc mã nguồn để đánh giá lại. [route.py](tools/route.py) là công cụ gợi ý tùy chọn, nhận tín hiệu qua `--observed`. Agent kiểm tra theo mức `Fast`/`Standard`/`Critical` rồi bàn giao cho dev. |
+| **F1–F6** | Điều phối theo tác động (P1–P3) | Agent chọn mức theo độ phức tạp × rủi ro rồi đọc mã nguồn để đánh giá lại. [route.py](tools/route.py) nhận tín hiệu qua `--observed`, xếp `preview`/`dry-run` thuần chỉ đọc vào `Standard` và cấp `stage_skills` nạp theo bước cho `Critical`. |
 | **R1–R2** | Nâng mức rủi ro ẩn & hàng rào | Khi phát hiện rủi ro state, watermark, SQL hoặc công bố sau khi đọc nguồn, agent báo 1 dòng nâng thẳng `Fast → Critical` trước khi sửa và không tạo comment/alias giả. |
-| **K1–K3** | Quy tắc, skill và bài học | [rules/core.md](rules/core.md) chọn trong 10 skill theo nhu cầu. [memory.py](tools/memory.py) chỉ đưa bài học đã xác minh (`verified`) khớp điều kiện áp dụng. |
+| **K1–K3** | Quy tắc, skill và bài học | [rules/core.md](rules/core.md) chọn trong 10 skill theo nhu cầu. [memory.py](tools/memory.py) mặc định chỉ trả về các bài học đã xác minh (`verified`) khớp điều kiện tìm kiếm. |
 | **V1–V3** | Kiểm chứng cục bộ, doctor và CI | [contract.py](tools/contract.py), [reconcile.py](tools/reconcile.py), [replay.py](tools/replay.py), [dbt_evidence.py](tools/dbt_evidence.py), [benchmark.py](tools/benchmark.py) và [doctor.py](tools/doctor.py) kiểm tra từng loại bằng chứng. Ghi `PASS`/`FAIL`/`NOT_RUN` theo phạm vi. |
 
 Các quy tắc được agent và dev áp dụng qua tệp hướng dẫn. Để bắt buộc điều kiện phát hành, dự án cần cấu hình CI, review và quyền truy cập phù hợp. Các công cụ kiểm chứng chỉ kết luận trên đầu vào được cung cấp. Xem [giới hạn khi áp dụng](ADOPTION.md).
@@ -185,7 +185,17 @@ Thử giao cho [de-evidence-review](skills/de-evidence-review/SKILL.md) một y�
 
 ## Kết quả thử nghiệm
 
-[A/B 8 phiên agent làm cùng tính năng backfill](docs/validation/agent-ab-2026-12-17/README.md) · Cả hai nhóm đạt cùng số ca CLI và phát hiện đủ 6 lỗi cài thử mỗi phiên. Trong bài này, dùng toolkit tăng 47,7% tổng token và 22,1% thời gian trung bình. Kiểm tra riêng trên LapLapTech phát hiện khác biệt khi gọi hàm từ Python.
+[A/B 28 phiên trên Stock_Prediction và LapLapTech](docs/validation/agent-ab-2026-12-17-opt/README.md) · Các số dưới đây so sánh trung bình mỗi phiên có và không có toolkit trên cùng model Gemini 4 Neon trong từng bài. Số âm nghĩa là dùng ít token hoặc thời gian hơn.
+
+| Bài thử | Tổng token | Thời gian | Kết quả kiểm tra |
+|---|---:|---:|---|
+| Preview backfill · 12 phiên | −38,0% | −22,4% | Bản tối ưu đạt 96/96 kiểm tra và 2/2 ca gọi trực tiếp từ Python. So riêng với cấu hình cũ dựng lại, giảm 41,4% token và 19,1% thời gian. |
+| Critical có đặc tả chi tiết · 8 phiên | +0,1% | +0,6% | Cả hai nhóm đạt 40/40 kiểm tra chính và bắt 24/24 lỗi cài thử. |
+| Critical đề mở · 8 phiên | +31,5% | +17,3% | Số lỗi cài thử bị phát hiện tăng từ 21/24 lên 24/24. Kiểm tra tính đúng giảm từ 40/40 xuống 39/40 do một bản sửa trên LapLapTech chấp nhận cửa sổ thiếu một đầu mốc. |
+
+Mỗi tổ hợp dự án và cấu hình chỉ có hai lần lặp. Các phiên chạy trên bản sao trước hai bản sửa router cuối của v1.0. Chi phí review của dev và hiệu năng pipeline thật cần đo riêng.
+
+[A/B 8 phiên ban đầu trên Codex](docs/validation/agent-ab-2026-12-17/README.md) · Với `gpt-6.3-astra`, cả hai nhóm đạt cùng số ca CLI và bắt đủ 6/6 lỗi cài thử mỗi phiên. Nhóm dùng toolkit tốn thêm 47,7% tổng token và 22,1% thời gian. Hai đợt dùng model khác nhau nên chỉ so sánh các nhóm trong cùng đợt.
 
 [Định tuyến plan, code và review](docs/validation/2026-12-17-route.md) · Trên 84 đề giả lập, số ca đúng cả skill đầu và mức kiểm chứng tăng từ 46 lên 84. Token prompt giảm 17,0%, toàn bộ JSON giảm 2,5%. Chi phí mở CLI thay đổi ít. Số đo này chỉ tính đầu ra và thời gian router.
 
