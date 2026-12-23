@@ -15,7 +15,7 @@ Quy tắc sau dùng được cho mọi agent. Một lần thu thập bằng ch�
 **Theo mức (điều chỉnh Superpowers và Ponytail theo tác động).**
 - **Fast:** Đọc đúng chỗ, sửa cục bộ, kiểm test đích/diff rồi dừng; bỏ TDD đa vòng và không tự cài lỗi thử test.
 - **Standard** (gồm cả `preview`/`dry-run` thuần): Dùng chung một bảng AC từ Plan → Code → Review. Một vòng TDD gọn (1 test đỏ tối thiểu trước sửa, rồi viết đủ ca biên, hồi quy và kiểm caller trực tiếp); **không đọc lại tệp chưa đổi, không chạy lặp cùng bộ test đã xanh và không tự cài lỗi thừa (self-mutation)** khi test đã có phản ví dụ biên rõ ràng (chỉ thử tối đa 1 biến thể rủi ro cao nếu nghi assertion chưa bảo vệ được logic).
-- **Critical:** Giữ đầy đủ Superpowers và đối soát theo khóa, quyền, công bố, lỗi giữa chừng, retry, replay và mutation theo mã rủi ro. Nạp đúng skill theo từng bước đang làm, không nạp toàn bộ ngay lượt đầu.
+- **Critical:** Giữ đầy đủ Superpowers và đối soát theo khóa, quyền, công bố, lỗi giữa chừng, retry, replay và mutation theo mã rủi ro. Nạp đúng skill theo từng bước đang làm, không nạp toàn bộ ngay lượt đầu. Ưu tiên hàm kiểm tra sẵn có trong module đích. Gộp các phép kiểm tra môi trường độc lập khi có thể. Nếu kết quả chưa đủ, kiểm tiếp theo giả thuyết cụ thể.
 - Khi chỉ lập kế hoạch, mô tả cách kiểm. Khi chỉ review, kiểm bằng chứng sẵn có và thử độc lập được phép. Giữ nguồn và runtime nguyên trạng ở cả hai bước.
 
 **Ví dụ AC1.** Một đơn có hai dòng hàng, thu 100 và hoàn 15. Plan dự kiến 85 theo đơn. Code tái hiện 170 do join chéo rồi gộp giao dịch trước join. Review thêm hai giao dịch hợp lệ cùng giá trị để bác cách chữa bằng `SUM(DISTINCT amount)`. Nếu chỉ được giao review, dừng ở phát hiện và ca hồi quy.
@@ -40,7 +40,7 @@ Quy tắc sau dùng được cho mọi agent. Một lần thu thập bằng ch�
 
 ## Ponytail trong code DE
 
-1. Kiểm tra code hiện hữu đã làm được chưa. Lần theo cả nơi gọi, schema, fixtures, kiểm tra, tài liệu và consumer. Sửa tại chỗ định nghĩa hành vi, tránh thêm một lớp chuyển tiếp chỉ để thay tên.
+1. Kiểm tra hàm hiện có (như `validate_range`, `validate_job`) đã xử lý điều kiện biên nào. Dùng lại nếu phù hợp với hợp đồng của dự án. Lần theo cả nơi gọi, schema, fixtures, kiểm tra, tài liệu và consumer. Sửa tại chỗ định nghĩa hành vi, tránh thêm một lớp chuyển tiếp chỉ để thay tên.
 2. Ưu tiên mẫu chung của dự án, tiếp theo là nền tảng và thư viện chuẩn, rồi dependency đã khóa. Nếu cần gói mới, ghi phần không thể đáp ứng, chi phí triển khai, rủi ro và test tương thích.
 3. Giữ luồng thẳng, đặt tên theo grain và đơn vị như `net_vnd`, `event_at_utc`. Tách hàm nếu có một quy tắc có thể kiểm thử riêng. Tránh lớp cơ sở và cấu hình dự phòng khi chưa có trường hợp dùng.
 4. Giữ nguyên kiểm tra đầu vào, quyền, timeout, xử lý lỗi, audit và rollback. Không rút gọn bằng bắt mọi lỗi rồi trả rỗng, bỏ validation, mất precision hoặc xóa logging sự cố. Mã ngắn vẫn phải giải thích được khóa và biên ngày.
